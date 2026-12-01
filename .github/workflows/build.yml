@@ -18,12 +18,16 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Install NDK & CMake via preinstalled sdkmanager
+      - name: Install NDK and CMake
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
-          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;26.1.10909125" "cmake;3.22.1"
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager \
+            "ndk;27.2.12479018" \
+            "cmake;3.22.1" \
+            "platforms;android-36" \
+            "build-tools;36.0.0"
 
-      - name: Fix gradle.properties & generate keystore
+      - name: Fix gradle.properties and generate keystore
         run: |
           sed -i '/android.defaults.buildfeatures.buildconfig/d' gradle.properties
           rm -f TMessagesProj/config/release.keystore
@@ -38,9 +42,37 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build Debug APK
-        run: ./gradlew assembleAfatDebug
+        run: |
+          set -o pipefail
+          ./gradlew assembleAfatDebug --stacktrace --no-daemon 2>&1 | tee build.log
+
+      - name: Collect error tail
+        if: always()
+        run: |
+          if [ -f build.log ]; then
+            tail -n 120 build.log > build-errors.txt
+          else
+            echo "no build.log" > build-errors.txt
+          fi
+
+      - name: Upload error tail
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-errors
+          path: build-errors.txt
+          if-no-files-found: ignore
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
 
       - name: Upload APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: SoulGram-APK
