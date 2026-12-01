@@ -23,10 +23,15 @@ jobs:
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
           $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;26.1.10909125" "cmake;3.22.1"
 
-      - name: Generate dummy release keystore
+            - name: Generate dummy release keystore
         run: |
+          rm -f TMessagesProj/config/release.keystore
           mkdir -p TMessagesProj/config
-          keytool -genkeypair -v -keystore TMessagesProj/config/release.keystore -alias alias_name -keyalg RSA -keysize 2048 -validity 10000 -storepass password -keypass password -dname "CN=SoulGram, OU=Dev, O=SoulGram, L=City, S=State, C=RU"
+          keytool -genkeypair -v -storetype JKS -keystore TMessagesProj/config/release.keystore -alias soulgram -keyalg RSA -keysize 2048 -validity 10000 -storepass soulgram123 -keypass soulgram123 -dname "CN=SoulGram, OU=Dev, O=SoulGram, L=City, S=State, C=RU"
+          echo "" >> gradle.properties
+          echo "RELEASE_KEY_PASSWORD=soulgram123" >> gradle.properties
+          echo "RELEASE_KEY_ALIAS=soulgram" >> gradle.properties
+          echo "RELEASE_STORE_PASSWORD=soulgram123" >> gradle.properties
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
