@@ -18,11 +18,15 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Install NDK & CMake via preinstalled sdkmanager
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;26.1.10909125" "cmake;3.22.1"
 
-      - name: Install NDK & CMake
-        run: sdkmanager "ndk;26.1.10909125" "cmake;3.22.1"
+      - name: Generate dummy release keystore
+        run: |
+          mkdir -p TMessagesProj/config
+          keytool -genkeypair -v -keystore TMessagesProj/config/release.keystore -alias alias_name -keyalg RSA -keysize 2048 -validity 10000 -storepass password -keypass password -dname "CN=SoulGram, OU=Dev, O=SoulGram, L=City, S=State, C=RU"
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
