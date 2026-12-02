@@ -21,6 +21,9 @@ dependencies {
     implementation files('../TMessagesProj/libs/libgsaverification-client.aar')
 }
 
+def abiFilterProp = project.findProperty('ABI_FILTERS') ?: 'all'
+def abiList = (abiFilterProp == 'all') ? ['armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'] : [abiFilterProp.toString()]
+
 android {
     compileSdk 36
     buildToolsVersion '36.0.0'
@@ -119,13 +122,13 @@ android {
     productFlavors {
         bundleAfat {
             ndk {
-                abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
+                abiFilters(*abiList)
             }
             buildConfigField "boolean", "BUNDLE", "true"
         }
         afat {
             ndk {
-                abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
+                abiFilters(*abiList)
             }
             sourceSets.debug {
                 manifest.srcFile '../TMessagesProj/config/debug/AndroidManifest_SDK23.xml'
