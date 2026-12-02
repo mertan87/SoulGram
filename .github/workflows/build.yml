@@ -15,7 +15,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 120
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -86,7 +86,7 @@ jobs:
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
         run: |
           set -o pipefail
-          ./gradlew :TMessagesProj_App:assembleAfatDebug --build-cache --parallel --max-workers=4 --profile 2>&1 | tee build.log
+          ./gradlew :TMessagesProj_App:assembleAfatDebug --build-cache --parallel --max-workers=4 2>&1 | tee build.log
 
       - name: Collect error tail
         if: always()
