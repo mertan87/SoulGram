@@ -15,6 +15,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -37,6 +38,17 @@ jobs:
         with:
           path: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
           key: ndk-27.2.12479018-${{ runner.os }}
+
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: ~/.ccache
+          key: ccache-${{ runner.os }}-${{ hashFiles('TMessagesProj_App/build.gradle', 'TMessagesProj/build.gradle') }}
+          restore-keys: |
+            ccache-${{ runner.os }}-
+
+      - name: Install ccache
+        run: sudo apt-get update && sudo apt-get install -y ccache
 
       - name: Install NDK and CMake
         run: |
@@ -69,9 +81,12 @@ jobs:
       - name: Build Debug APK
         env:
           CMAKE_BUILD_PARALLEL_LEVEL: '4'
+          CCACHE_DIR: /home/runner/.ccache
+          CMAKE_C_COMPILER_LAUNCHER: ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
         run: |
           set -o pipefail
-          ./gradlew :TMessagesProj_App:assembleAfatDebug --build-cache --parallel --max-workers=4 2>&1 | tee build.log
+          ./gradlew :TMessagesProj_App:assembleAfatDebug --build-cache --parallel --max-workers=4 --profile 2>&1 | tee build.log
 
       - name: Collect error tail
         if: always()
