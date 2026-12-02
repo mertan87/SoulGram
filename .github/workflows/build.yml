@@ -59,12 +59,10 @@ jobs:
             "platforms;android-36" \
             "build-tools;36.0.0"
 
-      - name: Fix gradle.properties and generate keystore
+      - name: Fix gradle.properties and verify signing key
         run: |
           sed -i '/android.defaults.buildfeatures.buildconfig/d' gradle.properties
-          rm -f TMessagesProj/config/release.keystore
-          mkdir -p TMessagesProj/config
-          keytool -genkeypair -v -storetype JKS -keystore TMessagesProj/config/release.keystore -alias soulgram -keyalg RSA -keysize 2048 -validity 10000 -storepass soulgram123 -keypass soulgram123 -dname "CN=SoulGram, OU=Dev, O=SoulGram, L=City, S=State, C=RU"
+          test -f TMessagesProj/config/soulgram-debug.keystore || { echo "missing fixed signing keystore"; exit 1; }
           echo "" >> gradle.properties
           echo "RELEASE_KEY_PASSWORD=soulgram123" >> gradle.properties
           echo "RELEASE_KEY_ALIAS=soulgram" >> gradle.properties
