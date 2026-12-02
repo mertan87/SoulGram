@@ -44,7 +44,7 @@ jobs:
       - name: Build Debug APK
         run: |
           set -o pipefail
-          ./gradlew assembleAfatDebug --stacktrace --no-daemon 2>&1 | tee build.log
+          ./gradlew :TMessagesProj_App:assembleAfatDebug --stacktrace --no-daemon 2>&1 | tee build.log
 
       - name: Collect error tail
         if: always()
