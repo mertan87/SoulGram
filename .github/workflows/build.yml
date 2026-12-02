@@ -11,6 +11,9 @@ on:
         options:
           - arm64-v8a
           - all
+  push:
+    branches:
+      - freebuff/7078001bc50153f2719169db
 
 jobs:
   build:
