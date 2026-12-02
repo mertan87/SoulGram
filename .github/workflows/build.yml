@@ -71,7 +71,7 @@ jobs:
           CMAKE_BUILD_PARALLEL_LEVEL: '4'
         run: |
           set -o pipefail
-          ./gradlew :TMessagesProj_App:assembleAfatDebug --build-cache --configuration-cache --parallel --max-workers=4 2>&1 | tee build.log
+          ./gradlew :TMessagesProj_App:assembleAfatDebug --build-cache --parallel --max-workers=4 2>&1 | tee build.log
 
       - name: Collect error tail
         if: always()
