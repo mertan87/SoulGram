@@ -12,6 +12,17 @@ on:
           - arm64-v8a
           - all
 
+env:
+  # ccache settings: compress the cache so upload/download of ~/.ccache stays small,
+  # cap it so it never eats the 10 GB repo cache budget, and drop timestamps from
+  # the hash so unchanged sources keep hitting across runs.
+  CCACHE_DIR: /home/runner/.ccache
+  CCACHE_COMPRESS: 'true'
+  CCACHE_COMPRESSLEVEL: '6'
+  CCACHE_MAXSIZE: '2G'
+  CCACHE_SLOPPINESS: 'time_macros'
+  CCACHE_NOHASHDIR: 'true'
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -33,11 +44,13 @@ jobs:
         with:
           cache-read-only: false
 
-      - name: Cache Android NDK
+      - name: Cache Android NDK and CMake
         uses: actions/cache@v4
         with:
-          path: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
-          key: ndk-27.2.12479018-${{ runner.os }}
+          path: |
+            /usr/local/lib/android/sdk/ndk/27.2.12479018
+            /usr/local/lib/android/sdk/cmake/3.22.1
+          key: ndk-cmake-27.2.12479018-3.22.1-${{ runner.os }}
 
       - name: Cache ccache
         uses: actions/cache@v4
@@ -48,7 +61,14 @@ jobs:
             ccache-${{ runner.os }}-
 
       - name: Install ccache
-        run: sudo apt-get update && sudo apt-get install -y ccache
+        run: |
+          if command -v ccache >/dev/null 2>&1; then
+            ccache --version | head -1
+          else
+            sudo apt-get update && sudo apt-get install -y ccache
+          fi
+          ccache -z
+          ccache -M 2G || true
 
       - name: Install NDK and CMake
         run: |
@@ -64,6 +84,10 @@ jobs:
           sed -i '/android.defaults.buildfeatures.buildconfig/d' gradle.properties
           test -f TMessagesProj/config/soulgram-debug.keystore || { echo "missing fixed signing keystore"; exit 1; }
           echo "" >> gradle.properties
+          # Every run gets a strictly higher version code, so the APK always installs
+          # over the previous build instead of failing with "App not installed".
+          echo "APP_VERSION_CODE=$((7371 + GITHUB_RUN_NUMBER))" >> gradle.properties
+          echo "using APP_VERSION_CODE=$((7371 + GITHUB_RUN_NUMBER)) (run $GITHUB_RUN_NUMBER)"
           echo "RELEASE_KEY_PASSWORD=soulgram123" >> gradle.properties
           echo "RELEASE_KEY_ALIAS=soulgram" >> gradle.properties
           echo "RELEASE_STORE_PASSWORD=soulgram123" >> gradle.properties
@@ -79,16 +103,17 @@ jobs:
       - name: Build Debug APK
         env:
           CMAKE_BUILD_PARALLEL_LEVEL: '4'
-          CCACHE_DIR: /home/runner/.ccache
           CMAKE_C_COMPILER_LAUNCHER: ccache
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
         run: |
           set -o pipefail
-          ./gradlew :TMessagesProj_App:assembleAfatDebug --build-cache --parallel --max-workers=4 2>&1 | tee build.log
+          time ./gradlew :TMessagesProj_App:assembleAfatDebug --build-cache --parallel --max-workers=4 2>&1 | tee build.log
+          ccache -s | tee -a build.log
 
       - name: Collect error tail
         if: always()
         run: |
+          ccache -s 2>/dev/null || true
           if [ -f build.log ]; then
             tail -n 120 build.log > build-errors.txt
           else
