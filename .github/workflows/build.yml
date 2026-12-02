@@ -2,15 +2,6 @@ name: Build SoulGram APK
 
 on:
   workflow_dispatch:
-    inputs:
-      abi:
-        description: 'ABI to build (arm64-v8a fastest; all = all ABIs)'
-        required: false
-        default: 'arm64-v8a'
-        type: choice
-        options:
-          - arm64-v8a
-          - all
 
 jobs:
   build:
@@ -27,27 +18,12 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          cache-read-only: false
-
-      - name: Cache Android NDK
-        uses: actions/cache@v4
-        with:
-          path: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
-          key: ndk-27.2.12479018-${{ runner.os }}
-
-      - name: Install NDK and CMake
+      - name: Install NDK & CMake via preinstalled sdkmanager
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
-          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager \
-            "ndk;27.2.12479018" \
-            "cmake;3.22.1" \
-            "platforms;android-36" \
-            "build-tools;36.0.0"
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;26.1.10909125" "cmake;3.22.1"
 
-      - name: Fix gradle.properties and generate keystore
+      - name: Fix gradle.properties & generate keystore
         run: |
           sed -i '/android.defaults.buildfeatures.buildconfig/d' gradle.properties
           rm -f TMessagesProj/config/release.keystore
@@ -57,49 +33,14 @@ jobs:
           echo "RELEASE_KEY_PASSWORD=soulgram123" >> gradle.properties
           echo "RELEASE_KEY_ALIAS=soulgram" >> gradle.properties
           echo "RELEASE_STORE_PASSWORD=soulgram123" >> gradle.properties
-          if [ "${{ github.event.inputs.abi }}" = "arm64-v8a" ]; then
-            echo "ABI_FILTERS=arm64-v8a" >> gradle.properties
-          else
-            echo "ABI_FILTERS=all" >> gradle.properties
-          fi
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
       - name: Build Debug APK
-        env:
-          CMAKE_BUILD_PARALLEL_LEVEL: '4'
-        run: |
-          set -o pipefail
-          ./gradlew :TMessagesProj_App:assembleAfatDebug --build-cache --configuration-cache --parallel --max-workers=4 2>&1 | tee build.log
-
-      - name: Collect error tail
-        if: always()
-        run: |
-          if [ -f build.log ]; then
-            tail -n 120 build.log > build-errors.txt
-          else
-            echo "no build.log" > build-errors.txt
-          fi
-
-      - name: Upload error tail
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-errors
-          path: build-errors.txt
-          if-no-files-found: ignore
-
-      - name: Upload build log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-log
-          path: build.log
-          if-no-files-found: ignore
+        run: ./gradlew assembleAfatDebug
 
       - name: Upload APK
-        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: SoulGram-APK
