@@ -12044,4 +12044,15 @@
     <string name="VideoPlayerLiveCaptions">Live Captions</string>
     <string name="VideoPlayerLiveCaptionsOn">Enabled</string>
     <string name="VideoPlayerLiveCaptionsOff">Disabled</string>
+    <string name="SoulGramSettings">SoulGram</string>
+    <string name="SoulGramSettingsInfo">Icon, accent and speed</string>
+    <string name="SoulGramAppearance">Appearance</string>
+    <string name="SoulGramIconInfo">The launcher icon changes right away, no restart needed.</string>
+    <string name="SoulGramAccent">Accent color</string>
+    <string name="SoulGramAccentCustom">Custom accent (HEX)</string>
+    <string name="SoulGramAccentInfo">Pick a preset or type any color as HEX, for example #22D3EE.</string>
+    <string name="SoulGramAccentInvalid">Enter 6 HEX digits, for example 22D3EE</string>
+    <string name="SoulGramSpeed">Speed</string>
+    <string name="SoulGramTurbo">Turbo mode</string>
+    <string name="SoulGramTurboInfo">Disables animations, blur and heavy effects so the app runs as fast as possible.</string>
 </resources>

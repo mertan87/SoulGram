@@ -263,4 +263,15 @@
     <string name="RemindTodayAt">\'Отправить сегодня в\' HH:mm</string>
     <string name="RemindDayAt">\'Отправить\' d MMM \'в\' HH:mm</string>
     <string name="RemindDayYearAt">\'Напомнить\' d MMM yyyy \'в\' HH:mm</string>
+    <string name="SoulGramSettings">SoulGram</string>
+    <string name="SoulGramSettingsInfo">Иконка, акцент и скорость</string>
+    <string name="SoulGramAppearance">Внешний вид</string>
+    <string name="SoulGramIconInfo">Иконка применяется сразу, перезапуск не нужен.</string>
+    <string name="SoulGramAccent">Акцентный цвет</string>
+    <string name="SoulGramAccentCustom">Свой акцент (HEX)</string>
+    <string name="SoulGramAccentInfo">Выбери готовый цвет или введи любой в HEX, например #22D3EE.</string>
+    <string name="SoulGramAccentInvalid">Нужно 6 HEX-символов, например 22D3EE</string>
+    <string name="SoulGramSpeed">Скорость</string>
+    <string name="SoulGramTurbo">Турбо-режим</string>
+    <string name="SoulGramTurboInfo">Отключает анимации, блюр и тяжёлые эффекты, чтобы приложение работало максимально быстро.</string>
 </resources>
