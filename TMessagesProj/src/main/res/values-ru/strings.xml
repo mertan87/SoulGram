@@ -274,4 +274,9 @@
     <string name="SoulGramSpeed">Скорость</string>
     <string name="SoulGramTurbo">Турбо-режим</string>
     <string name="SoulGramTurboInfo">Отключает анимации, блюр и тяжёлые эффекты, чтобы приложение работало максимально быстро.</string>
+    <string name="SoulGramHeroSubtitle">Matte · Liquid Glass</string>
+    <string name="SoulGramGlass">Стекло</string>
+    <string name="SoulGramLiquidGlass">Liquid Glass</string>
+    <string name="SoulGramBlurBg">Размытие фона</string>
+    <string name="SoulGramGlassInfo">Liquid Glass размывает панели, шапку и меню за собой и подхватывает акцентный цвет как мягкое свечение. Турбо-режим отключает стекло.</string>
 </resources>

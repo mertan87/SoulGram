@@ -12055,4 +12055,9 @@
     <string name="SoulGramSpeed">Speed</string>
     <string name="SoulGramTurbo">Turbo mode</string>
     <string name="SoulGramTurboInfo">Disables animations, blur and heavy effects so the app runs as fast as possible.</string>
+    <string name="SoulGramHeroSubtitle">Matte · Liquid Glass</string>
+    <string name="SoulGramGlass">Glass</string>
+    <string name="SoulGramLiquidGlass">Liquid Glass</string>
+    <string name="SoulGramBlurBg">Background blur</string>
+    <string name="SoulGramGlassInfo">Liquid Glass makes panels, headers and the menu blur what is behind them and catch the accent color as a soft glow. Turbo mode turns it off.</string>
 </resources>

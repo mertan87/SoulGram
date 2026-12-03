@@ -2,6 +2,15 @@ package org.telegram.ui;
 
 import android.content.Context;
 import android.content.DialogInterface;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RadialGradient;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.text.InputType;
 import android.util.TypedValue;
@@ -30,10 +39,12 @@ import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.AppIconsSelectorCell;
 import org.telegram.ui.Cells.HeaderCell;
 import org.telegram.ui.Cells.TextCell;
+import org.telegram.ui.Cells.TextCheckCell2;
 import org.telegram.ui.Cells.TextInfoPrivacyCell;
 import org.telegram.ui.Components.AnimatedEmojiDrawable;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
+import org.telegram.utils.glass.GlassEngine;
 
 import java.util.ArrayList;
 
@@ -48,6 +59,13 @@ public class SoulGramSettingsActivity extends BaseFragment {
     private static final int VIEW_TYPE_ROW = 2;
     private static final int VIEW_TYPE_ICONS = 3;
     private static final int VIEW_TYPE_ACCENTS = 4;
+    private static final int VIEW_TYPE_SWITCH = 5;
+    private static final int VIEW_TYPE_HERO = 6;
+
+    private static final int ROW_TURBO = 1;
+    private static final int ROW_CUSTOM_ACCENT = 2;
+    private static final int ROW_LIQUID_GLASS = 3;
+    private static final int ROW_BLUR = 4;
 
     public static final int[] ACCENT_COLORS = new int[]{
         0xff22d3ee,
@@ -97,10 +115,10 @@ public class SoulGramSettingsActivity extends BaseFragment {
                 return;
             }
             Item item = items.get(position);
-            if (item.viewType == VIEW_TYPE_ROW && item.id == ROW_TURBO) {
-                setTurbo(!isTurbo());
-            } else if (item.viewType == VIEW_TYPE_ROW && item.id == ROW_CUSTOM_ACCENT) {
+            if (item.viewType == VIEW_TYPE_ROW && item.id == ROW_CUSTOM_ACCENT) {
                 showCustomAccentDialog();
+            } else if (item.viewType == VIEW_TYPE_SWITCH) {
+                onSwitchClicked(item);
             }
         });
         contentView.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
@@ -109,9 +127,6 @@ public class SoulGramSettingsActivity extends BaseFragment {
         updateItems();
         return fragmentView;
     }
-
-    private static final int ROW_TURBO = 1;
-    private static final int ROW_CUSTOM_ACCENT = 2;
 
     // ---------- items ----------
 
@@ -147,6 +162,17 @@ public class SoulGramSettingsActivity extends BaseFragment {
             return item;
         }
 
+        static Item toggle(int id, CharSequence text) {
+            Item item = new Item(VIEW_TYPE_SWITCH);
+            item.id = id;
+            item.text = text;
+            return item;
+        }
+
+        static Item hero() {
+            return new Item(VIEW_TYPE_HERO);
+        }
+
         static Item icons() {
             return new Item(VIEW_TYPE_ICONS);
         }
@@ -158,6 +184,7 @@ public class SoulGramSettingsActivity extends BaseFragment {
 
     private void updateItems() {
         items.clear();
+        items.add(Item.hero());
         items.add(Item.header(LocaleController.getString(R.string.SoulGramAppearance)));
         items.add(Item.icons());
         items.add(Item.info(LocaleController.getString(R.string.SoulGramIconInfo)));
@@ -167,8 +194,12 @@ public class SoulGramSettingsActivity extends BaseFragment {
         items.add(Item.row(ROW_CUSTOM_ACCENT, LocaleController.getString(R.string.SoulGramAccentCustom),
             saved != 0 ? String.format("#%06X", saved & 0xFFFFFF) : "—"));
         items.add(Item.info(LocaleController.getString(R.string.SoulGramAccentInfo)));
+        items.add(Item.header(LocaleController.getString(R.string.SoulGramGlass)));
+        items.add(Item.toggle(ROW_LIQUID_GLASS, LocaleController.getString(R.string.SoulGramLiquidGlass)));
+        items.add(Item.toggle(ROW_BLUR, LocaleController.getString(R.string.SoulGramBlurBg)));
+        items.add(Item.info(LocaleController.getString(R.string.SoulGramGlassInfo)));
         items.add(Item.header(LocaleController.getString(R.string.SoulGramSpeed)));
-        items.add(Item.row(ROW_TURBO, LocaleController.getString(R.string.SoulGramTurbo), null));
+        items.add(Item.toggle(ROW_TURBO, LocaleController.getString(R.string.SoulGramTurbo)));
         items.add(Item.info(LocaleController.getString(R.string.SoulGramTurboInfo)));
         if (adapter != null) {
             adapter.notifyDataSetChanged();
@@ -177,21 +208,47 @@ public class SoulGramSettingsActivity extends BaseFragment {
 
     private int indexOfRow(int id) {
         for (int i = 0; i < items.size(); i++) {
-            if (items.get(i).id == id && items.get(i).viewType == VIEW_TYPE_ROW) {
+            if (items.get(i).id == id && items.get(i).viewType == VIEW_TYPE_SWITCH) {
                 return i;
             }
         }
         return -1;
     }
 
-    private void updateTurboRow() {
-        int index = indexOfRow(ROW_TURBO);
-        if (index >= 0 && listView != null) {
-            RecyclerView.ViewHolder holder = listView.findViewHolderForAdapterPosition(index);
-            if (holder != null && holder.itemView instanceof TextCell) {
-                ((TextCell) holder.itemView).setTextAndCheck(items.get(index).text, isTurbo(), index + 1 < items.size() && items.get(index + 1).viewType != VIEW_TYPE_INFO);
-            }
+    private boolean isSwitchEnabled(int id) {
+        switch (id) {
+            case ROW_TURBO:
+                return isTurbo();
+            case ROW_LIQUID_GLASS:
+                return LiteMode.isEnabledSetting(LiteMode.FLAG_LIQUID_GLASS);
+            case ROW_BLUR:
+                return LiteMode.isEnabledSetting(LiteMode.FLAG_CHAT_BLUR);
         }
+        return false;
+    }
+
+    private void onSwitchClicked(Item item) {
+        if (item.id == ROW_TURBO) {
+            setTurbo(!isTurbo());
+            return;
+        }
+        final int flag;
+        if (item.id == ROW_LIQUID_GLASS) {
+            flag = LiteMode.FLAG_LIQUID_GLASS;
+        } else if (item.id == ROW_BLUR) {
+            flag = LiteMode.FLAG_CHAT_BLUR;
+        } else {
+            return;
+        }
+        final boolean value = !LiteMode.isEnabledSetting(flag);
+        LiteMode.toggleFlag(flag, value);
+        if (flag == LiteMode.FLAG_LIQUID_GLASS && value) {
+            // liquid glass has nothing to blur without the background blur
+            LiteMode.toggleFlag(LiteMode.FLAG_CHAT_BLUR, true);
+        }
+        LiteMode.savePreference();
+        GlassEngine.getCurrentGlassSettings();
+        updateItems();
     }
 
     // ---------- turbo ----------
@@ -205,7 +262,8 @@ public class SoulGramSettingsActivity extends BaseFragment {
         LiteMode.savePreference();
         AnimatedEmojiDrawable.updateAll();
         Theme.reloadWallpaper(true);
-        updateTurboRow();
+        GlassEngine.getCurrentGlassSettings();
+        updateItems();
     }
 
     // ---------- accent ----------
@@ -220,6 +278,9 @@ public class SoulGramSettingsActivity extends BaseFragment {
                     color = accent.accentColor;
                 }
             }
+        }
+        if (color == 0) {
+            color = ACCENT_COLORS[0];
         }
         return color;
     }
@@ -321,6 +382,167 @@ public class SoulGramSettingsActivity extends BaseFragment {
         showDialog(dialog);
     }
 
+    // ---------- liquid glass hero ----------
+
+    private class HeroCell extends FrameLayout {
+
+        private final AppIconsSelectorCell.AdaptiveIconImageView iconView;
+        private final TextView titleView;
+        private final TextView subtitleView;
+        private final LinearLayout chips;
+
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF rect = new RectF();
+        private final Path path = new Path();
+
+        HeroCell(Context context) {
+            super(context);
+            setWillNotDraw(false);
+
+            iconView = new AppIconsSelectorCell.AdaptiveIconImageView(context);
+            iconView.setPadding(AndroidUtilities.dp(6));
+            addView(iconView, LayoutHelper.createFrame(56, 56, Gravity.LEFT | Gravity.TOP, 30, 32, 0, 0));
+
+            titleView = new TextView(context);
+            titleView.setText("SoulGram");
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 23);
+            titleView.setTypeface(Typeface.DEFAULT_BOLD);
+            titleView.setTextColor(0xffffffff);
+            titleView.setShadowLayer(AndroidUtilities.dp(8), 0, AndroidUtilities.dp(1), 0x66000000);
+            addView(titleView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 100, 34, 24, 0));
+
+            subtitleView = new TextView(context);
+            subtitleView.setText(LocaleController.getString(R.string.SoulGramHeroSubtitle));
+            subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
+            subtitleView.setLetterSpacing(0.14f);
+            subtitleView.setAllCaps(true);
+            subtitleView.setTextColor(0x99ffffff);
+            addView(subtitleView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 101, 64, 24, 0));
+
+            chips = new LinearLayout(context);
+            chips.setOrientation(LinearLayout.HORIZONTAL);
+            chips.setGravity(Gravity.CENTER_VERTICAL);
+            addView(chips, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.BOTTOM, 30, 0, 30, 26));
+        }
+
+        private void bind() {
+            final int accent = getSavedAccentColor();
+            LauncherIconController.LauncherIcon current = LauncherIconController.LauncherIcon.DEFAULT;
+            for (LauncherIconController.LauncherIcon icon : LauncherIconController.LauncherIcon.values()) {
+                if (LauncherIconController.isEnabled(icon)) {
+                    current = icon;
+                    break;
+                }
+            }
+            iconView.setImageResource(current.background);
+            iconView.setForeground(current.foreground);
+
+            chips.removeAllViews();
+            chips.addView(createChip(accent, String.format("#%06X", accent & 0xFFFFFF), true));
+
+            final boolean glass = LiteMode.isEnabledSetting(LiteMode.FLAG_LIQUID_GLASS);
+            chips.addView(createChip(glass ? 0xff34d399 : 0x66ffffff,
+                LocaleController.getString(R.string.SoulGramLiquidGlass), glass));
+            if (isTurbo()) {
+                chips.addView(createChip(0xfffbbf24, LocaleController.getString(R.string.SoulGramTurbo), true));
+            }
+            invalidate();
+        }
+
+        private View createChip(int dotColor, String text, boolean filled) {
+            Context context = getContext();
+
+            LinearLayout chip = new LinearLayout(context);
+            chip.setOrientation(LinearLayout.HORIZONTAL);
+            chip.setGravity(Gravity.CENTER_VERTICAL);
+
+            GradientDrawable background = new GradientDrawable();
+            background.setShape(GradientDrawable.RECTANGLE);
+            background.setCornerRadius(AndroidUtilities.dp(100));
+            background.setColor(filled ? 0x24ffffff : 0x12ffffff);
+            background.setStroke(AndroidUtilities.dp(1), 0x2effffff);
+            chip.setBackground(background);
+            chip.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(5), AndroidUtilities.dp(12), AndroidUtilities.dp(5));
+
+            View dot = new View(context);
+            GradientDrawable dotShape = new GradientDrawable();
+            dotShape.setShape(GradientDrawable.OVAL);
+            dotShape.setColor(dotColor);
+            dot.setBackground(dotShape);
+            chip.addView(dot, LayoutHelper.createLinear(7, 7, Gravity.CENTER_VERTICAL, 0, 0, 6, 0));
+
+            TextView label = new TextView(context);
+            label.setText(text);
+            label.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
+            label.setSingleLine(true);
+            label.setTextColor(0xd9ffffff);
+            chip.addView(label, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL));
+
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT);
+            lp.rightMargin = AndroidUtilities.dp(8);
+            chip.setLayoutParams(lp);
+            return chip;
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            final int w = getWidth();
+            final int h = getHeight();
+            if (w == 0 || h == 0) {
+                return;
+            }
+            final float inset = AndroidUtilities.dp(16);
+            final float top = AndroidUtilities.dp(8);
+            final float radius = AndroidUtilities.dp(28);
+            rect.set(inset, top, w - inset, h - AndroidUtilities.dp(14));
+
+            final int accent = getSavedAccentColor();
+
+            final int save = canvas.save();
+            path.reset();
+            path.addRoundRect(rect, radius, radius, Path.Direction.CW);
+            canvas.clipPath(path);
+
+            paint.setStyle(Paint.Style.FILL);
+            paint.setShader(new LinearGradient(rect.left, rect.top, rect.right, rect.bottom,
+                0x66000000, 0x26000000, Shader.TileMode.CLAMP));
+            canvas.drawRect(rect, paint);
+
+            paint.setShader(new RadialGradient(rect.right - AndroidUtilities.dp(28), rect.top + AndroidUtilities.dp(18),
+                w * 0.55f, new int[]{withAlpha(accent, 0x8a), withAlpha(accent, 0x00)},
+                null, Shader.TileMode.CLAMP));
+            canvas.drawRect(rect, paint);
+
+            paint.setShader(new RadialGradient(rect.left + AndroidUtilities.dp(16), rect.bottom,
+                w * 0.62f, new int[]{withAlpha(accent, 0x59), withAlpha(accent, 0x00)},
+                null, Shader.TileMode.CLAMP));
+            canvas.drawRect(rect, paint);
+
+            paint.setShader(null);
+            canvas.restoreToCount(save);
+
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(AndroidUtilities.dp(1));
+            paint.setColor(0x33ffffff);
+            canvas.drawRoundRect(rect, radius, radius, paint);
+
+            // the light that catches the top edge of the glass
+            paint.setStrokeWidth(AndroidUtilities.dp(1));
+            paint.setShader(new LinearGradient(rect.left, rect.top, rect.right, rect.top,
+                0x00ffffff, 0x80ffffff, Shader.TileMode.CLAMP));
+            rect.inset(AndroidUtilities.dp(1), AndroidUtilities.dp(1));
+            canvas.drawRoundRect(rect, radius - AndroidUtilities.dp(1), radius - AndroidUtilities.dp(1), paint);
+            rect.inset(-AndroidUtilities.dp(1), -AndroidUtilities.dp(1));
+
+            paint.setShader(null);
+            paint.setStyle(Paint.Style.FILL);
+        }
+
+        private int withAlpha(int color, int alpha) {
+            return Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color));
+        }
+    }
+
     // ---------- icons ----------
 
     private class IconsCell extends FrameLayout {
@@ -376,6 +598,9 @@ public class SoulGramSettingsActivity extends BaseFragment {
             item.setOnClickListener(v -> {
                 LauncherIconController.setIcon(icon);
                 rebuild();
+                if (adapter != null) {
+                    adapter.notifyDataSetChanged();
+                }
             });
             return item;
         }
@@ -433,8 +658,12 @@ public class SoulGramSettingsActivity extends BaseFragment {
                 view = new TextCell(context);
             } else if (viewType == VIEW_TYPE_ICONS) {
                 view = new IconsCell(context);
-            } else {
+            } else if (viewType == VIEW_TYPE_ACCENTS) {
                 view = new AccentsCell(context);
+            } else if (viewType == VIEW_TYPE_SWITCH) {
+                view = new TextCheckCell2(context);
+            } else {
+                view = new HeroCell(context);
             }
             return new RecyclerListView.Holder(view);
         }
@@ -458,11 +687,14 @@ public class SoulGramSettingsActivity extends BaseFragment {
                 TextCell cell = (TextCell) holder.itemView;
                 cell.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
                 boolean divider = position + 1 < items.size() && items.get(position + 1).viewType != VIEW_TYPE_INFO;
-                if (item.id == ROW_TURBO) {
-                    cell.setTextAndCheck(item.text, isTurbo(), divider);
-                } else {
-                    cell.setTextAndValue(item.text, item.value, divider);
-                }
+                cell.setTextAndValue(item.text, item.value, divider);
+            } else if (viewType == VIEW_TYPE_SWITCH) {
+                TextCheckCell2 cell = (TextCheckCell2) holder.itemView;
+                cell.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                boolean divider = position + 1 < items.size() && items.get(position + 1).viewType != VIEW_TYPE_INFO;
+                cell.setTextAndCheck(item.text.toString(), isSwitchEnabled(item.id), divider, false);
+            } else if (viewType == VIEW_TYPE_HERO) {
+                ((HeroCell) holder.itemView).bind();
             }
         }
 
