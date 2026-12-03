@@ -398,6 +398,7 @@ public class SoulGramSettingsActivity extends BaseFragment {
         HeroCell(Context context) {
             super(context);
             setWillNotDraw(false);
+            setMinimumHeight(AndroidUtilities.dp(180));
 
             iconView = new AppIconsSelectorCell.AdaptiveIconImageView(context);
             iconView.setPadding(AndroidUtilities.dp(6));
@@ -422,7 +423,7 @@ public class SoulGramSettingsActivity extends BaseFragment {
             chips = new LinearLayout(context);
             chips.setOrientation(LinearLayout.HORIZONTAL);
             chips.setGravity(Gravity.CENTER_VERTICAL);
-            addView(chips, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.BOTTOM, 30, 0, 30, 26));
+            addView(chips, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 30, 128, 30, 0));
         }
 
         private void bind() {
@@ -536,6 +537,15 @@ public class SoulGramSettingsActivity extends BaseFragment {
 
             paint.setShader(null);
             paint.setStyle(Paint.Style.FILL);
+        }
+
+        @Override
+        protected void onMeasure(int widthSpec, int heightSpec) {
+            super.onMeasure(widthSpec, heightSpec);
+            int minH = AndroidUtilities.dp(180);
+            if (getMeasuredHeight() < minH) {
+                setMeasuredDimension(getMeasuredWidth(), minH);
+            }
         }
 
         private int withAlpha(int color, int alpha) {
